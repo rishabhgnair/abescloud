@@ -35,3 +35,14 @@ All system parameters live in **one single file**: [`backend/src/config.js`](bac
 - **What AbesCloud simulates (IaaS):** Tenants request virtual compute (vCPU, RAM, OS image) and control VM lifecycle (`Running`, `Stopped`, `Terminated`) without touching physical host placement or migration.
 - **What AbesCloud runs on (PaaS + DBaaS):** Render and Vercel are **PaaS** (we deploy code, they manage containers, TLS, and routing), and Neon is managed **DBaaS** (serverless Postgres). Choosing PaaS over raw IaaS keeps deployment zero-cost and removes manual server patching during a 48-hour individual hackathon.
 - **What end users experience (SaaS-like console):** Users interact through a browser console with multi-tenant isolation and automated metering.
+
+## 4. Proof of Zero Cost
+Every component uses a free tier that does **not** require a credit card:
+
+| Service | Plan | Card Required? | Cost | Free-Tier Limits |
+| --- | --- | --- | --- | --- |
+| **Vercel** (Frontend) | Hobby Free | No | `₹0 / $0` | 100 GB bandwidth/mo, auto HTTPS, global CDN |
+| **Render** (Backend) | Free Web Service | No | `₹0 / $0` | 512 MB RAM, 0.1 vCPU, sleeps after 15 min idle (handled with waking-server UX) |
+| **Neon** (Postgres) | Free Plan | No | `₹0 / $0` | 0.5 GB storage, serverless auto-suspend, TLS enabled |
+| **GitHub** (Source + Git) | Free | No | `₹0 / $0` | Unlimited public repos |
+| **Total** | — | **No** | **`₹0 / $0`** | Zero paid APIs, zero paid add-ons |
