@@ -6,10 +6,18 @@ import CreateVmForm from './components/CreateVmForm.jsx';
 import VmTable from './components/VmTable.jsx';
 import EventLog from './components/EventLog.jsx';
 import BillingPanel from './components/BillingPanel.jsx';
+import TabNav from './components/TabNav.jsx';
+import Banner from './components/Banner.jsx';
+import WakingScreen from './components/WakingScreen.jsx';
 
 export default function App() {
   const [user, setUser] = useState(null);
-  const [hostsData, setHostsData] = useState({ hosts: [], summary: null, placementPolicy: 'best_fit' });
+  const [activeTab, setActiveTab] = useState('hosts');
+  const [hostsData, setHostsData] = useState({
+    hosts: [],
+    summary: null,
+    placementPolicy: 'best_fit'
+  });
   const [vms, setVms] = useState([]);
   const [images, setImages] = useState([]);
   const [tenants, setTenants] = useState([]);
@@ -18,9 +26,38 @@ export default function App() {
   const [migrateTargets, setMigrateTargets] = useState({});
   const [checkingSession, setCheckingSession] = useState(true);
   const [waking, setWaking] = useState(false);
+  const [bootError, setBootError] = useState('');
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [busyVmId, setBusyVmId] = useState(null);
+
+  const boot = useCallback(async () => {
+    setCheckingSession(true);
+    setBootError('');
+    setWaking(false);
+    const wakeTimer = setTimeout(() => setWaking(true), 1500);
+    try {
+      await apiRequest('/health');
+      if (getToken()) {
+        const me = await apiRequest('/api/auth/me');
+        setUser(me.user);
+      }
+    } catch (err) {
+      if (err.status === 401) {
+        setToken(null);
+      } else {
+        setBootError(err.message);
+      }
+    } finally {
+      clearTimeout(wakeTimer);
+      setWaking(false);
+      setCheckingSession(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    boot();
+  }, [boot]);
 
   const loadConsole = useCallback(async () => {
     try {
@@ -29,7 +66,7 @@ export default function App() {
         apiRequest('/api/vms'),
         apiRequest('/api/images'),
         apiRequest('/api/tenants'),
-        apiRequest('/api/events?limit=50')
+        apiRequest('/api/events?limit=100')
       ]);
       setHostsData(hData);
       setVms(vData.vms);
@@ -39,43 +76,13 @@ export default function App() {
       setRefreshKey((k) => k + 1);
       setError('');
     } catch (err) {
-      setError(err.message);
-    }
-  }, []);
-
-  useEffect(() => {
-    let active = true;
-    const wakeTimer = setTimeout(() => {
-      if (active) setWaking(true);
-    }, 1500);
-
-    async function init() {
-      try {
-        await apiRequest('/health');
-        if (getToken()) {
-          const me = await apiRequest('/api/auth/me');
-          if (active) setUser(me.user);
-        }
-      } catch (err) {
-        if (err.status === 401) {
-          setToken(null);
-        } else if (active) {
-          setError(err.message);
-        }
-      } finally {
-        clearTimeout(wakeTimer);
-        if (active) {
-          setWaking(false);
-          setCheckingSession(false);
-        }
+      if (err.status === 401) {
+        setToken(null);
+        setUser(null);
+      } else {
+        setError(err.message);
       }
     }
-
-    init();
-    return () => {
-      active = false;
-      clearTimeout(wakeTimer);
-    };
   }, []);
 
   useEffect(() => {
@@ -87,6 +94,7 @@ export default function App() {
   function handleLogout() {
     setToken(null);
     setUser(null);
+    setActiveTab('hosts');
     setHostsData({ hosts: [], summary: null, placementPolicy: 'best_fit' });
     setVms([]);
     setImages([]);
@@ -94,6 +102,7 @@ export default function App() {
     setEvents([]);
     setMigrateTargets({});
     setNotice('');
+    setError('');
   }
 
   async function runVmAction(vm, action, extra = {}) {
@@ -139,7 +148,11 @@ export default function App() {
           </button>
         )}
         {vm.status === 'stopped' && (
-          <button className="btn sm primary" disabled={disabled} onClick={() => runVmAction(vm, 'start')}>
+          <button
+            className="btn sm primary"
+            disabled={disabled}
+            onClick={() => runVmAction(vm, 'start')}
+          >
             Start
           </button>
         )}
@@ -178,6 +191,13 @@ export default function App() {
     );
   }
 
+  const tabs = [
+    { id: 'hosts', label: 'Hosts', count: hostsData.hosts.length },
+    { id: 'vms', label: 'Virtual Machines', count: vms.length },
+    { id: 'events', label: 'Event Log', count: events.length },
+    { id: 'billing', label: 'Billing' }
+  ];
+
   return (
     <main className="app-shell">
       <header className="topbar">
@@ -197,37 +217,45 @@ export default function App() {
         )}
       </header>
 
-      {checkingSession && (
-        <div className="card">
-          <span className="badge warn">
-            {waking ? 'Waking server (Render free tier)...' : 'Connecting to backend...'}
-          </span>
-        </div>
+      {(checkingSession || bootError) && (
+        <WakingScreen waking={waking} error={bootError} onRetry={boot} />
       )}
 
-      {!checkingSession && error && <p className="alert-error">{error}</p>}
-      {!checkingSession && notice && <p className="alert-success">{notice}</p>}
+      {!checkingSession && !bootError && !user && <LoginForm onLogin={setUser} />}
 
-      {!checkingSession && !user && <LoginForm onLogin={setUser} />}
-
-      {!checkingSession && user && (
+      {!checkingSession && !bootError && user && (
         <>
-          <HostDashboard
-            hosts={hostsData.hosts}
-            summary={hostsData.summary}
-            placementPolicy={hostsData.placementPolicy}
-            isAdmin={user.role === 'admin'}
-            onRefresh={loadConsole}
-          />
-          <CreateVmForm
-            images={images}
-            tenants={tenants}
-            user={user}
-            onCreated={loadConsole}
-          />
-          <VmTable vms={vms} renderActions={renderVmActions} />
-          <BillingPanel tenants={tenants} user={user} refreshKey={refreshKey} />
-          <EventLog events={events} />
+          <TabNav tabs={tabs} activeTab={activeTab} onChange={setActiveTab} />
+          <Banner type="error" message={error} onClose={() => setError('')} />
+          <Banner type="success" message={notice} onClose={() => setNotice('')} />
+
+          {activeTab === 'hosts' && (
+            <HostDashboard
+              hosts={hostsData.hosts}
+              summary={hostsData.summary}
+              placementPolicy={hostsData.placementPolicy}
+              isAdmin={user.role === 'admin'}
+              onRefresh={loadConsole}
+            />
+          )}
+
+          {activeTab === 'vms' && (
+            <>
+              <CreateVmForm
+                images={images}
+                tenants={tenants}
+                user={user}
+                onCreated={loadConsole}
+              />
+              <VmTable vms={vms} renderActions={renderVmActions} />
+            </>
+          )}
+
+          {activeTab === 'events' && <EventLog events={events} />}
+
+          {activeTab === 'billing' && (
+            <BillingPanel tenants={tenants} user={user} refreshKey={refreshKey} />
+          )}
         </>
       )}
     </main>
