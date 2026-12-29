@@ -308,3 +308,27 @@ pre {
     align-items: flex-start;
   }
 }
+
+.heatmap-row {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.heatmap-cells {
+  display: flex;
+  gap: 0.25rem;
+  flex-wrap: wrap;
+}
+
+.heatmap-cell {
+  width: 34px;
+  height: 28px;
+  border-radius: 4px;
+  font-size: 0.65rem;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #1a202c;
+}
