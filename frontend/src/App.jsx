@@ -11,6 +11,7 @@ import TabNav from './components/TabNav.jsx';
 import Banner from './components/Banner.jsx';
 import WakingScreen from './components/WakingScreen.jsx';
 import Footer from './components/Footer.jsx';
+import RatesBadge from './components/RatesBadge.jsx';
 
 export default function App() {
   const [user, setUser] = useState(null);
@@ -24,6 +25,7 @@ export default function App() {
   const [images, setImages] = useState([]);
   const [tenants, setTenants] = useState([]);
   const [events, setEvents] = useState([]);
+  const [publicConfig, setPublicConfig] = useState(null);
   const [refreshKey, setRefreshKey] = useState(0);
   const [migrateTargets, setMigrateTargets] = useState({});
   const [checkingSession, setCheckingSession] = useState(true);
@@ -40,6 +42,8 @@ export default function App() {
     const wakeTimer = setTimeout(() => setWaking(true), 1500);
     try {
       await apiRequest('/health');
+      const cfg = await apiRequest('/api/config/public');
+      setPublicConfig(cfg);
       if (getToken()) {
         const me = await apiRequest('/api/auth/me');
         setUser(me.user);
@@ -228,6 +232,7 @@ export default function App() {
 
       {!checkingSession && !bootError && user && (
         <>
+          <RatesBadge config={publicConfig} />
           <TabNav tabs={tabs} activeTab={activeTab} onChange={setActiveTab} />
           <Banner type="error" message={error} onClose={() => setError('')} />
           <Banner type="success" message={notice} onClose={() => setNotice('')} />
