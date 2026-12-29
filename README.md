@@ -46,3 +46,17 @@ Every component uses a free tier that does **not** require a credit card:
 | **Neon** (Postgres) | Free Plan | No | `₹0 / $0` | 0.5 GB storage, serverless auto-suspend, TLS enabled |
 | **GitHub** (Source + Git) | Free | No | `₹0 / $0` | Unlimited public repos |
 | **Total** | — | **No** | **`₹0 / $0`** | Zero paid APIs, zero paid add-ons |
+
+## 5. Scaling to 800 Users
+
+### What Fails First
+1. **Cluster capacity (4 hosts × 32 GB RAM = 128 GB total):** With 800 concurrent tenants launching VMs, RAM runs out first (RAM is never overcommitted).
+2. **Global host-table lock (`SELECT id FROM hosts FOR UPDATE`):** All concurrent place/restart/migrate requests serialize on the same 4 rows, causing queue latency under bursty writes.
+3. **Render free-tier single instance (0.1 vCPU, 512 MB RAM):** CPU saturation on bcrypt hashing (login spikes) and Node event-loop contention; cold-start sleeps under burst traffic.
+4. **Neon Postgres connection limits & `host_snapshots` growth:** Every state change inserts `HOST_COUNT` snapshot rows, and unbounded concurrent clients can exhaust connection slots.
+
+### How Elasticity Helps
+- **Horizontal API autoscaling:** Since all state lives in Postgres (stateless Express server + JWT auth), we can run multiple Render/container replicas behind a load balancer without sticky sessions.
+- **Connection pooling (PgBouncer / Neon Pooler) + Read replicas:** Serves dashboard, heatmap, and billing reads without blocking write transactions.
+- **Partitioned / async snapshots & billing rollups:** Move `host_snapshots` inserts to a background queue or periodic cron job and index/archive old `vm_events` rows.
+- **Elastic host pool:** Add more host nodes (or change `HOST_COUNT` / autoscale worker hosts) and shard row locks by availability zone/rack so placement requests run in parallel.
