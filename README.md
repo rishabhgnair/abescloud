@@ -60,3 +60,53 @@ Every component uses a free tier that does **not** require a credit card:
 - **Connection pooling (PgBouncer / Neon Pooler) + Read replicas:** Serves dashboard, heatmap, and billing reads without blocking write transactions.
 - **Partitioned / async snapshots & billing rollups:** Move `host_snapshots` inserts to a background queue or periodic cron job and index/archive old `vm_events` rows.
 - **Elastic host pool:** Add more host nodes (or change `HOST_COUNT` / autoscale worker hosts) and shard row locks by availability zone/rack so placement requests run in parallel.
+
+## 6. Setup and API
+
+### Environment Variable Names (see `.env.example`, never commit real values)
+- **Backend (Render / local `backend/.env`):** `PORT`, `DATABASE_URL`, `JWT_SECRET`, `ROLL_NO`, `RENDER_GIT_COMMIT` *(auto-set by Render)*, `CORS_ORIGIN`
+- **Seed overrides (optional):** `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `TENANT1_EMAIL`, `TENANT1_PASSWORD`, `TENANT2_EMAIL`, `TENANT2_PASSWORD`
+- **Frontend (Vercel / local `frontend/.env`):** `VITE_API_URL`
+
+### Local Run
+```bash
+# 1. Backend
+cd backend
+npm install
+# Create backend/.env with DATABASE_URL, JWT_SECRET, ROLL_NO=2500320100916
+npm run migrate
+npm run seed
+npm test        # 46 unit & route tests (node --test)
+npm start       # http://localhost:4000
+
+# 2. Frontend (new terminal)
+cd frontend
+npm install
+npm run dev     # http://localhost:5173
+```
+
+### Default Seed Accounts (local dev defaults; override via env in prod)
+- **Admin:** `admin@abescloud.local` / `admin123`
+- **Tenant 1 (Tenant Alpha):** `alice@abescloud.local` / `alice123`
+- **Tenant 2 (Tenant Beta):** `bob@abescloud.local` / `bob123`
+
+### REST API Endpoints
+All `/api/*` endpoints except `/api/auth/login` require `Authorization: Bearer <JWT>`.
+
+| Method | Path | Role | Description |
+| --- | --- | --- | --- |
+| `GET` | `/health` | Public | Returns `{"roll_no", "problem": 1, "commit"}` |
+| `POST` | `/api/auth/login` | Public | Login with email/password, returns `{ token, user }` |
+| `GET` | `/api/auth/me` | Auth | Returns current authenticated user profile |
+| `GET` | `/api/hosts` | Auth | Physical & virtual capacity, live used/free, cluster summary, active policy |
+| `POST` | `/api/hosts/consolidate` | Admin | Bonus 1: packs running VMs onto fewer hosts, powers off empty hosts, returns energy saved |
+| `GET` | `/api/hosts/heatmap` | Auth | Bonus 2: recent `host_snapshots` per host for utilisation heatmap |
+| `GET` | `/api/settings/policy` | Auth | Returns active placement policy (`best_fit` / `first_fit`) |
+| `PATCH` | `/api/settings/policy` | Admin | Switches placement policy in Postgres (`{ policy }`) |
+| `GET` | `/api/images` | Auth | OS image catalogue from `backend/src/config.js` |
+| `GET` | `/api/tenants` | Auth | Admin: all tenants; Tenant: own tenant only |
+| `GET` | `/api/tenants/:id/bill` | Own / Admin | Bill computed strictly from `vm_events` (migration does not break periods) |
+| `GET` | `/api/vms` | Auth | Admin: all VMs; Tenant: own VMs only |
+| `POST` | `/api/vms` | Auth | Create & place VM; rejects with exact reason (RAM / vCPU / both / fragmentation) |
+| `PATCH` | `/api/vms/:id` | Own / Admin | Actions: `{ action: "start" | "stop" | "terminate" }` or admin-only `{ action: "migrate", targetHostId }` |
+| `GET` | `/api/events` | Auth | Event log (optional `?vmId=` & `?limit=`); tenant-scoped |
