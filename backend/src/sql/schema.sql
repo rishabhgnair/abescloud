@@ -69,3 +69,9 @@ CREATE TABLE IF NOT EXISTS host_snapshots (
   powered_on BOOLEAN NOT NULL,
   recorded_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+
+CREATE INDEX IF NOT EXISTS idx_vms_host_status ON vms(host_id, status);
+CREATE INDEX IF NOT EXISTS idx_vms_tenant ON vms(tenant_id);
+CREATE INDEX IF NOT EXISTS idx_vm_events_vm_time ON vm_events(vm_id, created_at);
+CREATE INDEX IF NOT EXISTS idx_vm_events_tenant_time ON vm_events(tenant_id, created_at);
+CREATE INDEX IF NOT EXISTS idx_host_snapshots_host_time ON host_snapshots(host_id, recorded_at);
