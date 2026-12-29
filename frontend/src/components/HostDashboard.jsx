@@ -21,7 +21,23 @@ function UsageBar({ label, used, total, unit }) {
 
 export default function HostDashboard({ hosts, summary, placementPolicy, isAdmin, onRefresh }) {
   const [updatingPolicy, setUpdatingPolicy] = useState(false);
+  const [consolidating, setConsolidating] = useState(false);
+  const [consolidateResult, setConsolidateResult] = useState(null);
   const [error, setError] = useState('');
+
+  async function runConsolidate() {
+    setConsolidating(true);
+    setError('');
+    try {
+      const res = await apiRequest('/api/hosts/consolidate', { method: 'POST' });
+      setConsolidateResult(res);
+      await onRefresh();
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setConsolidating(false);
+    }
+  }
 
   async function switchPolicy(nextPolicy) {
     setUpdatingPolicy(true);
@@ -66,6 +82,13 @@ export default function HostDashboard({ hosts, summary, placementPolicy, isAdmin
               >
                 First-Fit
               </button>
+              <button
+                className="btn"
+                disabled={consolidating}
+                onClick={runConsolidate}
+              >
+                {consolidating ? 'Consolidating...' : 'Consolidate Hosts'}
+              </button>
             </>
           )}
           <button className="btn" onClick={onRefresh}>
@@ -75,6 +98,18 @@ export default function HostDashboard({ hosts, summary, placementPolicy, isAdmin
       </div>
 
       {error && <p className="alert-error">{error}</p>}
+
+      {consolidateResult && (
+        <div className="alert-success" style={{ marginBottom: '1rem' }}>
+          <strong>Consolidation complete:</strong> moved {consolidateResult.movedCount} VM(s).{' '}
+          Powered off hosts:{' '}
+          {consolidateResult.poweredOffHostIds.length > 0
+            ? consolidateResult.poweredOffHostIds.map((id) => `host-${id}`).join(', ')
+            : 'none'}
+          . Estimated savings: <strong>{consolidateResult.estimatedWattsSaved}W</strong> (
+          {consolidateResult.kwhSavedPerDay} kWh/day). <em>{consolidateResult.wattageAssumption}.</em>
+        </div>
+      )}
 
       {summary && (
         <div className="stats-grid">
