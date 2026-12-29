@@ -1,9 +1,7 @@
 # AbesCloud
 
-## Project Overview
-- **Name:** AbesCloud
+## 1. Project Overview
+- **Project Name:** AbesCloud
 - **Roll Number:** 2500320100916
 - **Problem Chosen:** 1 NimbusLab
-- **Summary:** Mini IaaS console managing hosts, VM placement, lifecycle, live migration, and event-based billing.
-
-*(Full documentation, architecture diagram, API reference, and deployment links will be completed in later phases.)*
+- **Summary:** Mini IaaS console managing hosts, VM placement, lifecycle, live migration, consolidation, and event-based billing.
