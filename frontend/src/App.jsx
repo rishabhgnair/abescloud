@@ -4,6 +4,7 @@ import LoginForm from './components/LoginForm.jsx';
 import HostDashboard from './components/HostDashboard.jsx';
 import CreateVmForm from './components/CreateVmForm.jsx';
 import VmTable from './components/VmTable.jsx';
+import EventLog from './components/EventLog.jsx';
 
 export default function App() {
   const [user, setUser] = useState(null);
@@ -11,6 +12,8 @@ export default function App() {
   const [vms, setVms] = useState([]);
   const [images, setImages] = useState([]);
   const [tenants, setTenants] = useState([]);
+  const [events, setEvents] = useState([]);
+  const [migrateTargets, setMigrateTargets] = useState({});
   const [checkingSession, setCheckingSession] = useState(true);
   const [waking, setWaking] = useState(false);
   const [error, setError] = useState('');
@@ -19,16 +22,18 @@ export default function App() {
 
   const loadConsole = useCallback(async () => {
     try {
-      const [hData, vData, iData, tData] = await Promise.all([
+      const [hData, vData, iData, tData, eData] = await Promise.all([
         apiRequest('/api/hosts'),
         apiRequest('/api/vms'),
         apiRequest('/api/images'),
-        apiRequest('/api/tenants')
+        apiRequest('/api/tenants'),
+        apiRequest('/api/events?limit=50')
       ]);
       setHostsData(hData);
       setVms(vData.vms);
       setImages(iData.images);
       setTenants(tData.tenants);
+      setEvents(eData.events);
       setError('');
     } catch (err) {
       setError(err.message);
@@ -83,21 +88,27 @@ export default function App() {
     setVms([]);
     setImages([]);
     setTenants([]);
+    setEvents([]);
+    setMigrateTargets({});
     setNotice('');
   }
 
-  async function runVmAction(vm, action) {
+  async function runVmAction(vm, action, extra = {}) {
     setBusyVmId(vm.id);
     setError('');
     setNotice('');
     try {
       const res = await apiRequest(`/api/vms/${vm.id}`, {
         method: 'PATCH',
-        body: JSON.stringify({ action })
+        body: JSON.stringify({ action, ...extra })
       });
       if (action === 'start' && res.autoMigrated) {
         setNotice(
           `Restarted "${vm.name}" — auto-migrated from host-${res.fromHostId} to host-${res.toHostId} (${res.policy}).`
+        );
+      } else if (action === 'migrate') {
+        setNotice(
+          `Live migrated "${vm.name}" from host-${res.fromHostId} to host-${res.toHostId}.`
         );
       } else {
         setNotice(`VM "${vm.name}" action "${action}" completed.`);
@@ -115,6 +126,8 @@ export default function App() {
       return <small style={{ color: '#64748b' }}>Final</small>;
     }
     const disabled = busyVmId === vm.id;
+    const otherHosts = hostsData.hosts.filter((h) => h.id !== vm.hostId);
+    const chosenTarget = migrateTargets[vm.id] || otherHosts[0]?.id || '';
     return (
       <div className="action-row">
         {vm.status === 'running' && (
@@ -126,6 +139,30 @@ export default function App() {
           <button className="btn sm primary" disabled={disabled} onClick={() => runVmAction(vm, 'start')}>
             Start
           </button>
+        )}
+        {user.role === 'admin' && vm.status === 'running' && otherHosts.length > 0 && (
+          <>
+            <select
+              className="btn sm"
+              value={chosenTarget}
+              onChange={(e) =>
+                setMigrateTargets((prev) => ({ ...prev, [vm.id]: Number(e.target.value) }))
+              }
+            >
+              {otherHosts.map((h) => (
+                <option key={h.id} value={h.id}>
+                  {h.name}
+                </option>
+              ))}
+            </select>
+            <button
+              className="btn sm"
+              disabled={disabled}
+              onClick={() => runVmAction(vm, 'migrate', { targetHostId: Number(chosenTarget) })}
+            >
+              Migrate
+            </button>
+          </>
         )}
         <button
           className="btn sm danger"
@@ -186,6 +223,7 @@ export default function App() {
             onCreated={loadConsole}
           />
           <VmTable vms={vms} renderActions={renderVmActions} />
+          <EventLog events={events} />
         </>
       )}
     </main>
