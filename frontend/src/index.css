@@ -189,3 +189,28 @@ pre {
   text-transform: uppercase;
   letter-spacing: 0.03em;
 }
+
+.action-row {
+  display: flex;
+  gap: 0.4rem;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.btn.sm {
+  padding: 0.28rem 0.55rem;
+  font-size: 0.78rem;
+}
+
+.btn.danger {
+  color: #c5221f;
+  border-color: #f5c2c0;
+}
+
+.alert-success {
+  background: #e6f4ea;
+  color: #137333;
+  padding: 0.65rem 0.9rem;
+  border-radius: 6px;
+  font-size: 0.9rem;
+}
