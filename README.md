@@ -21,3 +21,17 @@ All system parameters live in **one single file**: [`backend/src/config.js`](bac
 | RAM price | `₹0.50 / GB-hour` | `PRICE_PER_RAM_GB_HOUR` |
 | Idle host wattage (Bonus 1 estimate) | `120W` per powered-on host | `HOST_IDLE_WATTS` |
 | OS Image catalogue | 5 images (`ubuntu-22.04`, `debian-12`, `alpine-3.19`, `rocky-9`, `fedora-40`) | `OS_IMAGES` |
+
+## 3. Technical Architecture
+
+![AbesCloud Architecture](docs/architecture.png)
+
+### Where Each Layer Runs
+- **Frontend (`frontend/`):** React + Vite (JavaScript) hosted on **Vercel** (free tier). Sends REST requests with `Authorization: Bearer <JWT>`. Includes a waking-server screen for Render free-tier cold starts.
+- **Backend (`backend/`):** Node.js + Express (JavaScript) hosted on **Render** (free tier). Implements auth (JWT + bcrypt), placement (`Best-Fit` / `First-Fit`), lifecycle, live migration, consolidation, heatmap snapshots, and event-log billing.
+- **Database:** **Neon Postgres** (free tier, serverless PostgreSQL) accessed via plain SQL with `pg` (no ORM). All state lives in Postgres; nothing important lives in server memory or disk. Concurrent place/restart/migrate/consolidate requests run inside `BEGIN ... COMMIT` transactions with `SELECT id FROM hosts ORDER BY id ASC FOR UPDATE`.
+
+### Cloud Service Model (IaaS / PaaS / SaaS) and Why
+- **What AbesCloud simulates (IaaS):** Tenants request virtual compute (vCPU, RAM, OS image) and control VM lifecycle (`Running`, `Stopped`, `Terminated`) without touching physical host placement or migration.
+- **What AbesCloud runs on (PaaS + DBaaS):** Render and Vercel are **PaaS** (we deploy code, they manage containers, TLS, and routing), and Neon is managed **DBaaS** (serverless Postgres). Choosing PaaS over raw IaaS keeps deployment zero-cost and removes manual server patching during a 48-hour individual hackathon.
+- **What end users experience (SaaS-like console):** Users interact through a browser console with multi-tenant isolation and automated metering.
