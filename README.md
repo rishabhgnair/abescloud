@@ -110,3 +110,12 @@ All `/api/*` endpoints except `/api/auth/login` require `Authorization: Bearer <
 | `POST` | `/api/vms` | Auth | Create & place VM; rejects with exact reason (RAM / vCPU / both / fragmentation) |
 | `PATCH` | `/api/vms/:id` | Own / Admin | Actions: `{ action: "start" | "stop" | "terminate" }` or admin-only `{ action: "migrate", targetHostId }` |
 | `GET` | `/api/events` | Auth | Event log (optional `?vmId=` & `?limit=`); tenant-scoped |
+
+## 7. Important Links
+- **GitHub Repository:** https://github.com/rishabhgnair/abescloud.git
+- **Live Frontend (Vercel):** `<fill after Vercel deploy>`
+- **Live Backend API (Render):** `<fill after Render deploy>`
+- **Health Check URL:** `<render-url>/health`
+- **Architecture Diagram:** [`docs/architecture.png`](docs/architecture.png)
+- **Viva Guide (Hinglish):** [`docs/viva-guide.md`](docs/viva-guide.md)
+- **API curl Examples:** [`docs/api-examples.md`](docs/api-examples.md)
