@@ -6,6 +6,7 @@ import CreateVmForm from './components/CreateVmForm.jsx';
 import VmTable from './components/VmTable.jsx';
 import EventLog from './components/EventLog.jsx';
 import BillingPanel from './components/BillingPanel.jsx';
+import HeatmapPanel from './components/HeatmapPanel.jsx';
 import TabNav from './components/TabNav.jsx';
 import Banner from './components/Banner.jsx';
 import WakingScreen from './components/WakingScreen.jsx';
@@ -195,6 +196,7 @@ export default function App() {
     { id: 'hosts', label: 'Hosts', count: hostsData.hosts.length },
     { id: 'vms', label: 'Virtual Machines', count: vms.length },
     { id: 'events', label: 'Event Log', count: events.length },
+    { id: 'heatmap', label: 'Heatmap' },
     { id: 'billing', label: 'Billing' }
   ];
 
@@ -252,6 +254,8 @@ export default function App() {
           )}
 
           {activeTab === 'events' && <EventLog events={events} />}
+
+          {activeTab === 'heatmap' && <HeatmapPanel refreshKey={refreshKey} />}
 
           {activeTab === 'billing' && (
             <BillingPanel tenants={tenants} user={user} refreshKey={refreshKey} />
