@@ -2,18 +2,31 @@ import { useCallback, useEffect, useState } from 'react';
 import { apiRequest, getToken, setToken } from './api.js';
 import LoginForm from './components/LoginForm.jsx';
 import HostDashboard from './components/HostDashboard.jsx';
+import CreateVmForm from './components/CreateVmForm.jsx';
+import VmTable from './components/VmTable.jsx';
 
 export default function App() {
   const [user, setUser] = useState(null);
   const [hostsData, setHostsData] = useState({ hosts: [], summary: null, placementPolicy: 'best_fit' });
+  const [vms, setVms] = useState([]);
+  const [images, setImages] = useState([]);
+  const [tenants, setTenants] = useState([]);
   const [checkingSession, setCheckingSession] = useState(true);
   const [waking, setWaking] = useState(false);
   const [error, setError] = useState('');
 
-  const loadHosts = useCallback(async () => {
+  const loadConsole = useCallback(async () => {
     try {
-      const data = await apiRequest('/api/hosts');
-      setHostsData(data);
+      const [hData, vData, iData, tData] = await Promise.all([
+        apiRequest('/api/hosts'),
+        apiRequest('/api/vms'),
+        apiRequest('/api/images'),
+        apiRequest('/api/tenants')
+      ]);
+      setHostsData(hData);
+      setVms(vData.vms);
+      setImages(iData.images);
+      setTenants(tData.tenants);
       setError('');
     } catch (err) {
       setError(err.message);
@@ -57,14 +70,17 @@ export default function App() {
 
   useEffect(() => {
     if (user) {
-      loadHosts();
+      loadConsole();
     }
-  }, [user, loadHosts]);
+  }, [user, loadConsole]);
 
   function handleLogout() {
     setToken(null);
     setUser(null);
     setHostsData({ hosts: [], summary: null, placementPolicy: 'best_fit' });
+    setVms([]);
+    setImages([]);
+    setTenants([]);
   }
 
   return (
@@ -99,13 +115,22 @@ export default function App() {
       {!checkingSession && !user && <LoginForm onLogin={setUser} />}
 
       {!checkingSession && user && (
-        <HostDashboard
-          hosts={hostsData.hosts}
-          summary={hostsData.summary}
-          placementPolicy={hostsData.placementPolicy}
-          isAdmin={user.role === 'admin'}
-          onRefresh={loadHosts}
-        />
+        <>
+          <HostDashboard
+            hosts={hostsData.hosts}
+            summary={hostsData.summary}
+            placementPolicy={hostsData.placementPolicy}
+            isAdmin={user.role === 'admin'}
+            onRefresh={loadConsole}
+          />
+          <CreateVmForm
+            images={images}
+            tenants={tenants}
+            user={user}
+            onCreated={loadConsole}
+          />
+          <VmTable vms={vms} />
+        </>
       )}
     </main>
   );
