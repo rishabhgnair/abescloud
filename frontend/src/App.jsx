@@ -5,6 +5,7 @@ import HostDashboard from './components/HostDashboard.jsx';
 import CreateVmForm from './components/CreateVmForm.jsx';
 import VmTable from './components/VmTable.jsx';
 import EventLog from './components/EventLog.jsx';
+import BillingPanel from './components/BillingPanel.jsx';
 
 export default function App() {
   const [user, setUser] = useState(null);
@@ -13,6 +14,7 @@ export default function App() {
   const [images, setImages] = useState([]);
   const [tenants, setTenants] = useState([]);
   const [events, setEvents] = useState([]);
+  const [refreshKey, setRefreshKey] = useState(0);
   const [migrateTargets, setMigrateTargets] = useState({});
   const [checkingSession, setCheckingSession] = useState(true);
   const [waking, setWaking] = useState(false);
@@ -34,6 +36,7 @@ export default function App() {
       setImages(iData.images);
       setTenants(tData.tenants);
       setEvents(eData.events);
+      setRefreshKey((k) => k + 1);
       setError('');
     } catch (err) {
       setError(err.message);
@@ -223,6 +226,7 @@ export default function App() {
             onCreated={loadConsole}
           />
           <VmTable vms={vms} renderActions={renderVmActions} />
+          <BillingPanel tenants={tenants} user={user} refreshKey={refreshKey} />
           <EventLog events={events} />
         </>
       )}
