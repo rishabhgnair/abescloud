@@ -10,6 +10,7 @@ import HeatmapPanel from './components/HeatmapPanel.jsx';
 import TabNav from './components/TabNav.jsx';
 import Banner from './components/Banner.jsx';
 import WakingScreen from './components/WakingScreen.jsx';
+import Footer from './components/Footer.jsx';
 
 export default function App() {
   const [user, setUser] = useState(null);
@@ -262,6 +263,7 @@ export default function App() {
           )}
         </>
       )}
+      <Footer />
     </main>
   );
 }
