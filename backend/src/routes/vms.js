@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { requireAuth } from '../middleware/auth.js';
 import { listVms, createVm } from '../services/vmService.js';
 import { startVm, stopVm, terminateVm } from '../services/vmLifecycleService.js';
+import { migrateVm } from '../services/migrationService.js';
 
 const router = Router();
 
@@ -43,9 +44,13 @@ router.patch('/:id', requireAuth, async (req, res, next) => {
     if (action === 'terminate') {
       return res.json(await terminateVm(vmId, req.user));
     }
+    if (action === 'migrate') {
+      const targetHostId = req.body?.targetHostId ?? req.body?.target_host_id;
+      return res.json(await migrateVm(vmId, targetHostId, req.user));
+    }
 
     return res.status(400).json({
-      error: `Unsupported action "${action}". Allowed: start, stop, terminate`
+      error: `Unsupported action "${action}". Allowed: start, stop, migrate, terminate`
     });
   } catch (err) {
     return next(err);
