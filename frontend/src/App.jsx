@@ -1,13 +1,24 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { apiRequest, getToken, setToken } from './api.js';
 import LoginForm from './components/LoginForm.jsx';
+import HostDashboard from './components/HostDashboard.jsx';
 
 export default function App() {
   const [user, setUser] = useState(null);
-  const [health, setHealth] = useState(null);
+  const [hostsData, setHostsData] = useState({ hosts: [], summary: null, placementPolicy: 'best_fit' });
   const [checkingSession, setCheckingSession] = useState(true);
   const [waking, setWaking] = useState(false);
   const [error, setError] = useState('');
+
+  const loadHosts = useCallback(async () => {
+    try {
+      const data = await apiRequest('/api/hosts');
+      setHostsData(data);
+      setError('');
+    } catch (err) {
+      setError(err.message);
+    }
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -17,9 +28,7 @@ export default function App() {
 
     async function init() {
       try {
-        const healthData = await apiRequest('/health');
-        if (active) setHealth(healthData);
-
+        await apiRequest('/health');
         if (getToken()) {
           const me = await apiRequest('/api/auth/me');
           if (active) setUser(me.user);
@@ -46,9 +55,16 @@ export default function App() {
     };
   }, []);
 
+  useEffect(() => {
+    if (user) {
+      loadHosts();
+    }
+  }, [user, loadHosts]);
+
   function handleLogout() {
     setToken(null);
     setUser(null);
+    setHostsData({ hosts: [], summary: null, placementPolicy: 'best_fit' });
   }
 
   return (
@@ -78,23 +94,18 @@ export default function App() {
         </div>
       )}
 
-      {!checkingSession && error && (
-        <div className="card" style={{ marginBottom: '1rem' }}>
-          <span className="badge error">Backend error: {error}</span>
-        </div>
-      )}
+      {!checkingSession && error && <p className="alert-error">{error}</p>}
 
       {!checkingSession && !user && <LoginForm onLogin={setUser} />}
 
       {!checkingSession && user && (
-        <div className="card">
-          <h2 style={{ marginTop: 0 }}>Welcome, {user.name}</h2>
-          <p>
-            Role: <strong>{user.role}</strong>
-            {user.tenantName ? ` · Tenant: ${user.tenantName}` : ' · Cluster Administrator'}
-          </p>
-          {health && <pre>{JSON.stringify(health, null, 2)}</pre>}
-        </div>
+        <HostDashboard
+          hosts={hostsData.hosts}
+          summary={hostsData.summary}
+          placementPolicy={hostsData.placementPolicy}
+          isAdmin={user.role === 'admin'}
+          onRefresh={loadHosts}
+        />
       )}
     </main>
   );
