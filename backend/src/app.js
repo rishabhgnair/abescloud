@@ -6,6 +6,8 @@ import authRouter from './routes/auth.js';
 import hostsRouter from './routes/hosts.js';
 import settingsRouter from './routes/settings.js';
 import metaRouter from './routes/meta.js';
+import vmsRouter from './routes/vms.js';
+import tenantsRouter from './routes/tenants.js';
 
 const app = express();
 
@@ -29,6 +31,8 @@ app.use('/api/auth', authRouter);
 // Hosts, settings, and OS image catalogue
 app.use('/api/hosts', hostsRouter);
 app.use('/api/settings', settingsRouter);
+app.use('/api/vms', vmsRouter);
+app.use('/api/tenants', tenantsRouter);
 app.use('/api', metaRouter);
 
 // Basic root route so hitting the Render URL directly looks clean
