@@ -14,6 +14,8 @@ export default function App() {
   const [checkingSession, setCheckingSession] = useState(true);
   const [waking, setWaking] = useState(false);
   const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
+  const [busyVmId, setBusyVmId] = useState(null);
 
   const loadConsole = useCallback(async () => {
     try {
@@ -81,6 +83,59 @@ export default function App() {
     setVms([]);
     setImages([]);
     setTenants([]);
+    setNotice('');
+  }
+
+  async function runVmAction(vm, action) {
+    setBusyVmId(vm.id);
+    setError('');
+    setNotice('');
+    try {
+      const res = await apiRequest(`/api/vms/${vm.id}`, {
+        method: 'PATCH',
+        body: JSON.stringify({ action })
+      });
+      if (action === 'start' && res.autoMigrated) {
+        setNotice(
+          `Restarted "${vm.name}" — auto-migrated from host-${res.fromHostId} to host-${res.toHostId} (${res.policy}).`
+        );
+      } else {
+        setNotice(`VM "${vm.name}" action "${action}" completed.`);
+      }
+      await loadConsole();
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setBusyVmId(null);
+    }
+  }
+
+  function renderVmActions(vm) {
+    if (vm.status === 'terminated') {
+      return <small style={{ color: '#64748b' }}>Final</small>;
+    }
+    const disabled = busyVmId === vm.id;
+    return (
+      <div className="action-row">
+        {vm.status === 'running' && (
+          <button className="btn sm" disabled={disabled} onClick={() => runVmAction(vm, 'stop')}>
+            Stop
+          </button>
+        )}
+        {vm.status === 'stopped' && (
+          <button className="btn sm primary" disabled={disabled} onClick={() => runVmAction(vm, 'start')}>
+            Start
+          </button>
+        )}
+        <button
+          className="btn sm danger"
+          disabled={disabled}
+          onClick={() => runVmAction(vm, 'terminate')}
+        >
+          Terminate
+        </button>
+      </div>
+    );
   }
 
   return (
@@ -111,6 +166,7 @@ export default function App() {
       )}
 
       {!checkingSession && error && <p className="alert-error">{error}</p>}
+      {!checkingSession && notice && <p className="alert-success">{notice}</p>}
 
       {!checkingSession && !user && <LoginForm onLogin={setUser} />}
 
@@ -129,7 +185,7 @@ export default function App() {
             user={user}
             onCreated={loadConsole}
           />
-          <VmTable vms={vms} />
+          <VmTable vms={vms} renderActions={renderVmActions} />
         </>
       )}
     </main>
