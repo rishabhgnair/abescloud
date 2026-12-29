@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { requireAuth } from '../middleware/auth.js';
 import { listVms, createVm } from '../services/vmService.js';
+import { startVm, stopVm, terminateVm } from '../services/vmLifecycleService.js';
 
 const router = Router();
 
@@ -21,6 +22,33 @@ router.post('/', requireAuth, async (req, res, next) => {
     res.status(201).json(result);
   } catch (err) {
     next(err);
+  }
+});
+
+// PATCH /api/vms/:id — lifecycle actions: start, stop, terminate (migrate added in Phase 7)
+router.patch('/:id', requireAuth, async (req, res, next) => {
+  try {
+    const vmId = Number(req.params.id);
+    if (!Number.isInteger(vmId) || vmId <= 0) {
+      return res.status(400).json({ error: 'Invalid VM id' });
+    }
+
+    const action = String(req.body?.action || '').trim().toLowerCase();
+    if (action === 'start') {
+      return res.json(await startVm(vmId, req.user));
+    }
+    if (action === 'stop') {
+      return res.json(await stopVm(vmId, req.user));
+    }
+    if (action === 'terminate') {
+      return res.json(await terminateVm(vmId, req.user));
+    }
+
+    return res.status(400).json({
+      error: `Unsupported action "${action}". Allowed: start, stop, terminate`
+    });
+  } catch (err) {
+    return next(err);
   }
 });
 
