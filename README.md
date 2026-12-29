@@ -119,3 +119,9 @@ All `/api/*` endpoints except `/api/auth/login` require `Authorization: Bearer <
 - **Architecture Diagram:** [`docs/architecture.png`](docs/architecture.png)
 - **Viva Guide (Hinglish):** [`docs/viva-guide.md`](docs/viva-guide.md)
 - **API curl Examples:** [`docs/api-examples.md`](docs/api-examples.md)
+
+## 8. Declaration
+I declare that this project (**AbesCloud**, Problem `1 NimbusLab`, Roll Number `2500320100916`) was developed individually for the 48-hour college hackathon. I have reviewed, understood, and tested every file so I can explain the architecture, algorithms, and database queries and make live changes during the viva.
+
+### AI Tools Used
+- **Antigravity** (Google DeepMind coding agent) — used for phased scaffolding, boilerplate generation, unit test authoring, diagram script creation, and README drafting under my direction and review.
