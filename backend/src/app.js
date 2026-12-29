@@ -3,6 +3,9 @@ import cors from 'cors';
 import { CORS_ORIGIN } from './config.js';
 import healthRouter from './routes/health.js';
 import authRouter from './routes/auth.js';
+import hostsRouter from './routes/hosts.js';
+import settingsRouter from './routes/settings.js';
+import metaRouter from './routes/meta.js';
 
 const app = express();
 
@@ -22,6 +25,11 @@ app.use('/', healthRouter);
 
 // Auth routes
 app.use('/api/auth', authRouter);
+
+// Hosts, settings, and OS image catalogue
+app.use('/api/hosts', hostsRouter);
+app.use('/api/settings', settingsRouter);
+app.use('/api', metaRouter);
 
 // Basic root route so hitting the Render URL directly looks clean
 app.get('/', (req, res) => {
