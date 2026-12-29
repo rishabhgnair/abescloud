@@ -25,6 +25,23 @@ export async function query(text, params = []) {
   return getPool().query(text, params);
 }
 
+// Run a function inside a Postgres transaction (BEGIN / COMMIT / ROLLBACK)
+export async function withTransaction(fn, poolOverride = null) {
+  const activePool = poolOverride || getPool();
+  const client = await activePool.connect();
+  try {
+    await client.query('BEGIN');
+    const result = await fn(client);
+    await client.query('COMMIT');
+    return result;
+  } catch (err) {
+    await client.query('ROLLBACK');
+    throw err;
+  } finally {
+    client.release();
+  }
+}
+
 // Cleanly close pool (used by CLI scripts and tests)
 export async function closePool() {
   if (pool) {
